@@ -105,7 +105,34 @@ NR > 1 {
 }' "$FILE"
 
 echo ""
-echo "4. EARLY CHECKOUTS (Before 05:00 PM)"
+echo "4. LONG SHIFTS (More than 12 hours)"
+
+awk -F, '
+NR > 1 {
+    if (NF != 4 || $1 == "" || $2 == "")
+        next
+
+    if ($3 !~ /^([01][0-9]|2[0-3]):[0-5][0-9]$/ ||
+        $4 !~ /^([01][0-9]|2[0-3]):[0-5][0-9]$/)
+        next
+
+    split($3, a, ":")
+    split($4, b, ":")
+
+    start = a[1]*60 + a[2]
+    finish = b[1]*60 + b[2]
+
+    if (finish <= start)
+        next
+
+    hours = (finish-start)/60
+
+    if (hours > 12)
+        printf "%s | %s | Hours: %.2f | LONG SHIFT\n", $1, $2, hours
+}' "$FILE"
+
+echo ""
+echo "5. EARLY CHECKOUTS (Before 05:00 PM)"
 
 awk -F, '
 NR > 1 {
@@ -130,7 +157,7 @@ NR > 1 {
 }' "$FILE"
 
 echo ""
-echo "5. SHORT SHIFTS (Less than 6 hours)"
+echo "6. SHORT SHIFTS (Less than 6 hours)"
 
 awk -F, '
 NR > 1 {
@@ -157,7 +184,7 @@ NR > 1 {
 }' "$FILE"
 
 echo ""
-echo "6. MISSING CHECKOUTS"
+echo "7. MISSING CHECKOUTS"
 
 awk -F, '
 NR > 1 {
