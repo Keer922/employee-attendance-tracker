@@ -22,8 +22,8 @@ NR == 1 { next }
     if (emp == "" || date == "" || checkin == "") {
         problem = "Missing required information"
     }
-    else if (date !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) {
-        problem = "Invalid date format"
+   else if (date !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
+    problem = "Invalid date format"
     }
     else if (checkin !~ /^[0-9][0-9]:[0-9][0-9]$/) {
         problem = "Invalid check-in format"
