@@ -1,102 +1,71 @@
 #!/bin/bash
 
 # Employee Attendance Tracker
-# Member 3 - Payroll and Overtime
+# Module: Payroll and Overtime
 
-FILE="attendance.csv"
+CSV_FILE="attendance.csv"
 
 HOURLY_RATE=150
 STANDARD_HOURS=8
-OVERTIME_MULTIPLIER=1.5
+OVERTIME_RATE=225
 
-if [ ! -f "$FILE" ]; then
-    echo "Error: attendance.csv not found!"
-    exit 1
-fi
+generate_payroll() {
 
-echo "             EMPLOYEE PAYROLL REPORT"
-echo "Hourly Rate: Rs. $HOURLY_RATE"
-echo "Standard Hours: $STANDARD_HOURS"
-echo "Overtime Rate: ${OVERTIME_MULTIPLIER}x hourly rate"
-echo
+    if [ ! -f "$CSV_FILE" ]; then
+        echo "Attendance file not found!"
+        return 1
+    fi
 
-awk -F, -v rate="$HOURLY_RATE" \
-    -v standard="$STANDARD_HOURS" \
-    -v multiplier="$OVERTIME_MULTIPLIER" '
+    echo "=========================================="
+    echo "          EMPLOYEE PAYROLL REPORT"
+    echo "=========================================="
 
-BEGIN {
-    printf "%-8s %-12s %-8s %-8s %-8s %-12s %-12s %-12s\n",
-           "Employee", "Date", "Hours", "Regular", "OT",
-           "RegularPay", "OvertimePay", "TotalPay"
-    print "--------------------------------------------------------------------------------"
-}
+    awk -F',' -v rate="$HOURLY_RATE" \
+        -v standard="$STANDARD_HOURS" \
+        -v ot_rate="$OVERTIME_RATE" '
 
-NR == 1 || NF == 0 {
-    next
-}
-
-{
-    if (NF != 4 || $1 == "" || $2 == "" ||
-        $3 == "" || $4 == "") {
-        skipped++
-        next
+    BEGIN {
+        printf "%-10s %-10s %-10s %-10s %-10s\n",
+               "Employee", "Hours", "Regular", "Overtime", "Salary"
+        total = 0
     }
 
-    if ($3 !~ /^[0-9][0-9]:[0-9][0-9]$/ ||
-        $4 !~ /^[0-9][0-9]:[0-9][0-9]$/) {
-        skipped++
-        next
+    NR == 1 { next }
+
+    {
+        if ($2 == "" || $3 == "" || $4 == "")
+            next
+
+        split($3, start, ":")
+        split($4, finish, ":")
+
+        start_time = start[1] * 60 + start[2]
+        end_time = finish[1] * 60 + finish[2]
+
+        if (start_time < 0 || start_time >= 1440 ||
+            end_time < 0 || end_time >= 1440 ||
+            start[2] < 0 || start[2] > 59 ||
+            finish[2] < 0 || finish[2] > 59 ||
+            end_time <= start_time)
+            next
+
+        hours = (end_time - start_time) / 60
+
+        regular = (hours < standard) ? hours : standard
+
+        overtime = (hours > standard) ? hours - standard : 0
+
+        salary = (regular * rate) + (overtime * ot_rate)
+
+        total += salary
+        monthly[$1] += salary
+
+        printf "%-10s %-10.2f %-10.2f %-10.2f Rs. %.2f\n",
+               $1, hours, regular, overtime, salary
     }
-
-    split($3, a, ":")
-    split($4, b, ":")
-
-    start = a[1]*60 + a[2]
-    finish = b[1]*60 + b[2]
-
-    if (a[1] > 23 || b[1] > 23 ||
-        a[2] > 59 || b[2] > 59 ||
-        finish <= start) {
-        skipped++
-        next
-    }
-
-    hours = (finish - start) / 60
-
-    regular = hours
-    if (regular > standard)
-        regular = standard
-
-    overtime = hours - regular
-
-    regular_pay = regular * rate
-    overtime_pay = overtime * rate * multiplier
-    salary = regular_pay + overtime_pay
-
-    monthly[$1] += salary
-
-    total_regular += regular
-    total_overtime += overtime
-    total_regular_pay += regular_pay
-    total_overtime_pay += overtime_pay
-    total_payroll += salary
-
-    processed++
-
-    printf "%-8s %-12s %-8.2f %-8.2f %-8.2f Rs.%-9.2f Rs.%-9.2f Rs.%-9.2f\n",
-           $1, $2, hours, regular, overtime,
-           regular_pay, overtime_pay, salary
-}
 
 END {
-    print "--------------------------------------------------------------------------------"
-    printf "Records processed: %d\n", processed
-    printf "Records excluded: %d\n", skipped
-    printf "Total regular hours: %.2f\n", total_regular
-    printf "Total overtime hours: %.2f\n", total_overtime
-    printf "Total regular pay: Rs. %.2f\n", total_regular_pay
-    printf "Total overtime pay: Rs. %.2f\n", total_overtime_pay
-    printf "Total payroll: Rs. %.2f\n", total_payroll
+    printf "\nTotal Payroll: Rs. %.2f\n", total
 
     print "\n=========================================="
     print "       MONTHLY EMPLOYEE SALARY"
@@ -108,8 +77,11 @@ END {
 
     print "=========================================="
 }
+    ' "$CSV_FILE"
 
-' "$FILE"
+    echo "=========================================="
+}
 
-echo
-echo "             PAYROLL COMPLETE"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    generate_payroll
+fi
