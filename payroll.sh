@@ -31,21 +31,13 @@ BEGIN {
     print "--------------------------------------------------------------------------------"
 }
 
-NR == 1 {
-    next
-}
-
-NF == 0 {
+NR == 1 || NF == 0 {
     next
 }
 
 {
-    if (NF != 4 || $1 == "" || $2 == "") {
-        skipped++
-        next
-    }
-
-    if ($3 == "" || $4 == "") {
+    if (NF != 4 || $1 == "" || $2 == "" ||
+        $3 == "" || $4 == "") {
         skipped++
         next
     }
@@ -79,8 +71,9 @@ NF == 0 {
 
     regular_pay = regular * rate
     overtime_pay = overtime * rate * multiplier
-
     salary = regular_pay + overtime_pay
+
+    monthly[$1] += salary
 
     total_regular += regular
     total_overtime += overtime
@@ -104,6 +97,16 @@ END {
     printf "Total regular pay: Rs. %.2f\n", total_regular_pay
     printf "Total overtime pay: Rs. %.2f\n", total_overtime_pay
     printf "Total payroll: Rs. %.2f\n", total_payroll
+
+    print "\n=========================================="
+    print "       MONTHLY EMPLOYEE SALARY"
+    print "=========================================="
+
+    for (employee in monthly) {
+        printf "%-15s Rs. %.2f\n", employee, monthly[employee]
+    }
+
+    print "=========================================="
 }
 
 ' "$FILE"
