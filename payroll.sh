@@ -7,7 +7,7 @@ CSV_FILE="attendance.csv"
 
 HOURLY_RATE=150
 STANDARD_HOURS=8
-OVERTIME_RATE=150
+OVERTIME_RATE=225
 
 generate_payroll() {
 
@@ -50,7 +50,6 @@ generate_payroll() {
             next
 
         hours = (end_time - start_time) / 60
-        hours = sprintf("%.2f", hours)
 
         regular = (hours < standard) ? hours : standard
 
@@ -59,15 +58,25 @@ generate_payroll() {
         salary = (regular * rate) + (overtime * ot_rate)
 
         total += salary
+        monthly[$1] += salary
 
         printf "%-10s %-10.2f %-10.2f %-10.2f Rs. %.2f\n",
                $1, hours, regular, overtime, salary
     }
 
-    END {
-        printf "\nTotal Payroll: Rs. %.2f\n", total
+END {
+    printf "\nTotal Payroll: Rs. %.2f\n", total
+
+    print "\n=========================================="
+    print "       MONTHLY EMPLOYEE SALARY"
+    print "=========================================="
+
+    for (employee in monthly) {
+        printf "%-15s Rs. %.2f\n", employee, monthly[employee]
     }
 
+    print "=========================================="
+}
     ' "$CSV_FILE"
 
     echo "=========================================="
