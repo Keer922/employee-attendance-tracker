@@ -62,7 +62,6 @@ add_attendance() {
     check_out=$(date -d "$check_out" +%H:%M)
 
     # Check whether check-out is after check-in
-    # Overnight shifts are allowed
     if [[ "$check_out" == "$check_in" ]]; then
     echo "Error: Check-out time cannot be the same as check-in time!"
     return 1
